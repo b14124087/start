@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成大職涯教練計畫 - 冒險篇章</title>
+    <!-- Google Fonts for Retro Style -->
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --pixel-font: 'DotGothic16', sans-serif;
+            --bg-color: #1a1a1a;
+            --text-color: #eee;
+        }
+
+        body {
+            font-family: var(--pixel-font);
+            background-color: #000;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* The Stage - Now Fullscreen */
+        #stage-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #2c3e50, #000);
+            overflow: hidden;
+            image-rendering: pixelated;
+        }
+
+        /* Start Overlay */
+        #start-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 0.5s;
+        }
+
+        .blink-text {
+            animation: blink 1s infinite;
+            font-family: 'Press Start 2P', cursive;
+            color: white;
+            font-size: 24px;
+            margin-top: 20px;
+            text-shadow: 2px 2px #000;
+        }
+
+        /* Layers */
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Fog Effect */
+        #fog-layer {
+            background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.1"/%3E%3C/svg%3E');
+            opacity: 0;
+            transition: opacity 2s;
+            animation: drift 20s linear infinite;
+        }
+
+        @keyframes drift {
+            from { background-position: 0 0; }
+            to { background-position: 100px 0; }
+        }
+
+        /* Lights Dim Overlay */
+        #darkness-overlay {
+            background-color: black;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            z-index: 20;
+        }
+
+        /* Spotlight Effect */
+        .spotlight {
+            background: radial-gradient(circle at center, transparent 100px, rgba(0,0,0,0.95) 150px);
+        }
+
+        /* Characters */
+        .sprite {
+            position: absolute;
+            bottom: 20%;
+            transition: all 0.5s;
+            filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.5));
+        }
+
+        #hero {
+            left: -150px; /* Start off-screen */
+            width: 10vw;  /* Responsive width */
+            max-width: 120px;
+            min-width: 80px;
+            z-index: 10;
+        }
+
+        #boss {
+            right: -250px; /* Start off-screen */
+            width: 20vw;   /* Responsive width */
+            max-width: 250px;
+            min-width: 150px;
+            opacity: 0;
+            z-index: 9;
+        }
+
+        /* Animations Classes */
+        .walking {
+            animation: bounce 0.4s infinite alternate;
+        }
+        
+        .shaking {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite;
+        }
+
+        .crying::after {
+            content: '😭';
+            position: absolute;
+            top: -40px;
+            left: 20px;
+            font-size: 40px;
+            animation: float-up 1s infinite;
+        }
+
+        .confused::after {
+            content: '???';
+            position: absolute;
+            top: -50px;
+            left: 10px;
+            font-size: 30px;
+            color: yellow;
+            font-family: 'Press Start 2P';
+            animation: blink 1s infinite;
+        }
+
+        .level-up::before {
+            content: 'LEVEL UP!';
+            position: absolute;
+            top: -70px;
+            left: -20px;
+            font-size: 18px;
+            color: #4ade80;
+            font-family: 'Press Start 2P';
+            text-shadow: 2px 2px #000;
+            animation: float-up-fade 2s forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
+        }
+
+        @keyframes float-up {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-20px); opacity: 0; }
+        }
+
+        @keyframes float-up-fade {
+            0% { transform: translateY(0); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(-40px); opacity: 0; }
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Game UI */
+        #game-ui {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 30;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5vw; /* Responsive font size */
+            display: none; /* Hidden initially */
+            text-shadow: 2px 2px #000;
+        }
+
+        .bar-container {
+            margin-bottom: 5px;
+            background: #333;
+            border: 2px solid #fff;
+            width: 20vw;
+            height: 25px;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        .hp-fill { background: #ef4444; width: 100%; }
+        .exp-fill { background: #3b82f6; }
+
+        /* Subtitles */
+        #subtitle-box {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 1000px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 4px double #fff;
+            padding: 20px;
+            text-align: center;
+            font-size: 24px;
+            line-height: 1.5;
+            z-index: 40;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            box-shadow: 0 4px 0 #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Start Overlay (To trigger audio context) -->
+    <div id="start-overlay">
+        <div style="font-size: 60px;">▶</div>
+        <div class="blink-text">CLICK TO START</div>
+    </div>
+
+    <!-- Stage Area -->
+    <div id="stage-container">
+        <!-- Background Fog -->
+        <div id="fog-layer" class="layer"></div>
+        
+        <!-- Darkness Overlay (Lights Dim) -->
+        <div id="darkness-overlay" class="layer"></div>
+
+        <!-- Game UI -->
+        <div id="game-ui">
+            <div style="margin-bottom:10px;">USER: NOVICE</div>
+            <div class="flex items-center gap-4">
+                <span>HP </span>
+                <div class="bar-container"><div class="bar-fill hp-fill" id="hp-bar"></div></div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>EXP</span>
+                <div class="bar-container"><div class="bar-fill exp-fill" id="exp-bar"></div></div>
+            </div>
+        </div>
+
+        <!-- Characters -->
+        <!-- 
+             [使用者說明]
+             若要更換圖片，請將下方的 src="..." 改為您的圖片 URL。
+             例如: <img id="hero" class="sprite" src="https://example.com/my-hero.png" ... >
+        -->
+        
+        <!-- Hero: Default is a pixel art SVG -->
+        <img id="hero" class="sprite" src="data:image/svg+xml;utf8,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='40' y='20' width='20' height='20' fill='%23fca5a5'/%3E%3Crect x='30' y='40' width='40' height='40' fill='%233b82f6'/%3E%3Crect x='20' y='40' width='10' height='30' fill='%2393c5fd'/%3E%3Crect x='70' y='40' width='10' height='30' fill='%2393c5fd'/%3E%3Crect x='35' y='80' width='10' height='20' fill='%231d4ed8'/%3E%3Crect x='55' y='80' width='10' height='20' fill='%231d4ed8'/%3E%3Crect x='45' y='25' width='4' height='4' fill='black'/%3E%3Crect x='55' y='25' width='4' height='4' fill='black'/%3E%3C/svg%3E" alt="Hero">
+        
+        <!-- Boss: Default is a shadow monster SVG -->
+        <img id="boss" class="sprite" src="data:image/svg+xml;utf8,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20,90 Q10,50 30,30 Q50,10 70,30 Q90,50 80,90 Q50,100 20,90 Z' fill='%234c1d95'/%3E%3Ccircle cx='35' cy='45' r='5' fill='red'/%3E%3Ccircle cx='65' cy='45' r='5' fill='red'/%3E%3Cpath d='M30,70 Q50,60 70,70' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E" alt="Boss">
+
+        <!-- Subtitles -->
+        <div id="subtitle-box">
+            <span id="subtitle-text">準備好了嗎？</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Elements ---
+        const hero = document.getElementById('hero');
+        const boss = document.getElementById('boss');
+        const subtitleText = document.getElementById('subtitle-text');
+        const darkness = document.getElementById('darkness-overlay');
+        const fog = document.getElementById('fog-layer');
+        const gameUI = document.getElementById('game-ui');
+        const hpBar = document.getElementById('hp-bar');
+        const expBar = document.getElementById('exp-bar');
+        const stage = document.getElementById('stage-container');
+        const startOverlay = document.getElementById('start-overlay');
+
+        // --- Audio Context (Simple Synth) ---
+        let audioCtx;
+        function playTone(freq, type, duration) {
+            // Always create context on user interaction if missing
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = type; // 'square', 'sawtooth', 'triangle'
+            osc.frequency.value = freq;
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function sfxType() { playTone(800, 'square', 0.05); } // Typing
+        function sfxJump() { playTone(400, 'square', 0.2); } // Jump/Action
+        function sfxPowerUp() { playTone(600, 'triangle', 0.1); setTimeout(()=>playTone(800,'triangle',0.2), 100); }
+        function sfxDanger() { playTone(100, 'sawtooth', 1.0); }
+        function sfxCoin() { playTone(900, 'square', 0.1); setTimeout(()=>playTone(1200,'square',0.3), 100); }
+
+        // --- Utils ---
+        const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        function typeText(text, speed = 50) {
+            return new Promise(async (resolve) => {
+                subtitleText.innerHTML = "";
+                for (let i = 0; i < text.length; i++) {
+                    subtitleText.innerHTML += text.charAt(i);
+                    if (i % 3 === 0) sfxType(); 
+                    await wait(speed);
+                }
+                resolve();
+            });
+        }
+
+        // --- Animation Sequence ---
+        let isPlaying = false;
+
+        async function startAnimation() {
+            if (isPlaying) return;
+            isPlaying = true;
+            
+            // Hide Overlay
+            startOverlay.style.opacity = '0';
+            await wait(500);
+            startOverlay.style.display = 'none';
+            
+            // Reset State just in case
+            resetScene();
+
+            // 1. "成大職涯教練計畫"對你們而言是什麼呢? (Snap fingers, lights dim)
+            // (Simulate snap sound)
+            sfxCoin();
+            darkness.style.opacity = '0.9'; // Lights dim
+            await typeText("「成大職涯教練計畫」對你們而言是什麼呢？", 60);
+            await wait(1500);
+
+            // 2. 如果你問我，我會說，像是一座"冒險" (Fog, 8-bit sound)
+            sfxPowerUp(); // 8-bit sound cue
+            darkness.style.opacity = '0.4'; // A bit lighter for fog visibility
+            fog.style.opacity = '1'; // Mist enters
+            await typeText("如果你問我，我會說...", 80);
+            await wait(500);
+            sfxJump();
+            await typeText("它像是一座「冒險」。");
+            await wait(2000);
+
+            // 3. 我們就像冒險者一樣... (Hero enters)
+            subtitleText.innerHTML = "";
+            hero.style.left = '10%'; // Hero walks in
+            hero.classList.add('walking');
+            await wait(2000);
+            hero.classList.remove('walking');
+
+            await typeText("我們就像冒險者一樣，在冒險中不斷突破自己...", 50);
+            await wait(1000);
+            // Hero gains EXP
+            sfxCoin();
+            hero.classList.add('level-up');
+            await typeText("並獲得經驗值。");
+            await wait(2000);
+            hero.classList.remove('level-up');
+
+            // 4. (PPT Question Repeat) -> Game Metaphor
+            darkness.style.opacity = '0'; // Lights up fully
+            gameUI.style.display = 'block'; // UI Appears
+            sfxPowerUp();
+            expBar.style.width = '10%';
+            
+            await typeText("「成大職涯教練計畫，對你來說是什麼呢？」");
+            await wait(2000);
+
+            await typeText("如果你問我，我會說——");
+            await wait(1000);
+            sfxJump();
+            await typeText("它就像一場正在進行中的遊戲。");
+            
+            // 5. Novice players... leveling up (Mario sound/visuals)
+            hero.style.left = '30%';
+            hero.classList.add('walking');
+            expBar.style.width = '40%'; // EXP Gain
+            await wait(1000);
+            hero.classList.remove('walking');
+            
+            await typeText("在這個遊戲裡，我們都是剛進入世界的新手玩家...");
+            sfxType();
+            await wait(1500);
+            
+            hero.style.left = '50%';
+            hero.classList.add('walking');
+            expBar.style.width = '70%'; // EXP Gain
+            await typeText("一邊摸索規則，一邊升級技能...");
+            await wait(1500);
+            hero.classList.remove('walking');
+            
+            sfxCoin();
+            hero.classList.add('level-up'); // Visual cue
+            await typeText("在一次次挑戰中累積經驗值。");
+            await wait(2500);
+            hero.classList.remove('level-up');
+
+            // 6. Not a clear guide... no standard answer (Mario crying)
+            await typeText("但這不是一個有明確攻略的遊戲。");
+            await wait(2000);
+            
+            hero.classList.add('confused'); // ??? appears
+            await typeText("每個人都有屬於自己的關卡，沒有標準答案，也沒有固定路線。");
+            sfxDanger(); // Low tone
+            await wait(2500);
+            hero.classList.remove('confused');
+            
+            hero.classList.add('crying'); // Tears
+            await wait(2000);
+            hero.classList.remove('crying');
+
+            // 7. True enemies... inner demons (Mario scared, Boss appears)
+            darkness.style.background = "radial-gradient(circle, transparent 20%, #4a0000 90%)"; // Reddish dark
+            darkness.style.opacity = "0.6";
+            
+            await typeText("而在這個世界裡，我們真正要面對的，不是外在的敵人...");
+            await wait(2000);
+            
+            hero.classList.add('shaking'); // Hero shakes in fear
+            await typeText("而是那些藏在內心深處的——");
+            await wait(1500);
+
+            // Words of fear
+            subtitleText.innerHTML = "迷惘...";
+            sfxDanger();
+            await wait(800);
+            subtitleText.innerHTML = "害怕...";
+            sfxDanger();
+            await wait(800);
+            subtitleText.innerHTML = "猶豫...";
+            sfxDanger();
+            await wait(800);
+            subtitleText.innerHTML = "以及對未來的不確定。";
+            await wait(2000);
+
+            // 8. The Boss
+            sfxDanger(); // Loud
+            boss.style.right = '10%'; // Boss Enters
+            boss.style.opacity = '1';
+            
+            await typeText("這些，就是我們在旅途中遇見的「心魔」...");
+            await wait(2000);
+            
+            stage.classList.add('spotlight'); // Spotlight on boss?
+            await typeText("也是冒險征途中最大的 BOSS。");
+            
+            // End
+            isPlaying = false;
+        }
+
+        function resetScene() {
+            hero.style.left = '-150px';
+            hero.classList.remove('walking', 'shaking', 'crying', 'confused', 'level-up');
+            
+            boss.style.right = '-250px';
+            boss.style.opacity = '0';
+            
+            darkness.style.opacity = '0';
+            darkness.style.background = 'black';
+            
+            fog.style.opacity = '0';
+            
+            gameUI.style.display = 'none';
+            expBar.style.width = '0%';
+            stage.classList.remove('spotlight');
+            
+            subtitleText.innerHTML = "";
+        }
+
+        // Start on Click
+        startOverlay.addEventListener('click', () => {
+            // Init audio context
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            startAnimation();
+        });
+
+    </script>
+</body>
+</html>
